@@ -82,7 +82,9 @@ XT30PW(2+2) ──┬── 反接保护(Q8) ── VBAT0 ──┬── 三相
 │   ├── 3d-view-1.png
 │   └── 3d-view-2.png
 ├── docs/
-│   └── netlist.md              # 网表（97 器件 / 83 网络）
+│   ├── netlist.md              # 网表（97 器件 / 83 网络）
+│   └── simulation/             # 保护电路 Multisim 仿真图表（5 张）
+├── 开源作者说/                  # 作者的话（待补充）
 ├── README.md
 └── LICENSE
 ```
@@ -118,13 +120,33 @@ XT30PW(2+2) ──┬── 反接保护(Q8) ── VBAT0 ──┬── 三相
 
 ---
 
-## 已验证 / Verified
+## 保护电路仿真 / Protection Circuit Simulation
 
-- [x] DRV8300 20 脚（TSSOP）接线与 TI 数据手册 SLVSFG5D 完全一致
-- [x] 自举电容、栅极电阻、GVDD 去耦接法正确
-- [x] 三相映射 A→U, B→V, C→W
-- [x] 电源链路（12–27 V → 5 V → 3.3 V → 15 V）完整
-- [x] 网表导出与实际图纸一致（0 处差异）
+使用 **Multisim** 对本工程输入保护级（PTC 保险丝 + TVS + 反接 MOSFET + 过压关断）进行仿真，结果如下。
+
+The input protection stage (PTC fuse + TVS + reverse-polarity MOSFET + over-voltage cutoff) was simulated in **Multisim**.
+
+| 仿真项 | 条件 | 关键结果 |
+|---|---|---|
+| **防反接** | 输入 −30 V ~ +30 V 扫描 | 正向压降仅 0.03 V；反向电流骤增（约 82 A），由 PTC 跳闸切断 |
+| **上电浪涌** | 24 V 阶跃，47 µF 输出电容 | 峰值 **66.7 A**，约 40 µs 回落至 1 A |
+| **过压保护** | 10 V ~ 45 V 扫描 | **约 28 V 时 Q5 关断**；D3 将基准钳在 27 V；36 V 起 TVS 吸收 |
+| **浪涌抑制** | 8/20 µs、100 V | 钳位后节点电压约 35~40 V（峰值 60~80 V） |
+| **过流 / 短路** | 负载突加 20 A | 短路电流约 21 A，靠 PTC 的 I²t 累积跳闸 |
+
+![防反接](docs/simulation/01-reverse-polarity.png)
+![上电浪涌](docs/simulation/02-inrush-current.png)
+![过压保护](docs/simulation/03-overvoltage.png)
+![浪涌抑制](docs/simulation/04-surge.png)
+![过流保护](docs/simulation/05-overcurrent.png)
+
+> 仿真基于 EDA 导出的网表，器件模型为通用功率模型；结果用于趋势判断，**不等同于实物测试**。
+> Simulations use generic power-device models derived from the exported netlist; they indicate trends, not measured hardware results.
+
+**仿真发现的两个待确认点 / Two points to verify:**
+
+1. **D5（TVS）引脚方向**：EDA 网表中 D5 的 K 接 BAT_NEG、A 接输入母线，若按此装配 TVS 在正常极性下为正偏。建议对照实物丝印确认。
+2. **过压阈值 28 V 偏低**：24 V 电池满电约 29.4 V，可能在上电瞬间误触发关断，建议 D3 改为 30~33 V 或调整 R15/R16 分压。
 
 ---
 
@@ -141,5 +163,6 @@ This project is released under the **MIT License**, see [LICENSE](LICENSE).
 
 ## 更新记录 / Changelog
 
+- **2026-12-05** 新增「保护电路仿真」章节与 5 张仿真图表（`docs/simulation/`）；新增「开源作者说」目录；移除「已验证」章节
 - **2026-11-21** 修正器件型号（WSD70N06GDN33 / TPS54360 / TLV70233）与输入电压范围（12–27 V），补充立创编号；移除「已知事项」章节
 - **2026-11-21** 初始开源：原理图 + PCB 工程、3D 渲染图、网表
