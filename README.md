@@ -13,7 +13,7 @@
 
 本工程是第三代无刷电机驱动硬件，采用圆形小板设计，适合直接安装在 **PM/GB4310 电机**尾部。主控为雅特力 **AT32M412KBT7**（Cortex-M4F，180 MHz），栅极驱动使用 TI **DRV8300**，功率级为 6 颗 **WSD70N06GDN33**（60 V N 沟道 MOSFET），配合双 20 mΩ 采样电阻实现两相电流检测。
 
-输入电压范围 **12–27 V**，板上集成 5 V / 3.3 V / 15 V 三级电源，可直接由电池组供电。
+输入电压范围 **12–24 V**，板上集成 5 V / 3.3 V / 24-5 V 三级电源，可直接由电池组供电。
 
 This is the third-generation BLDC motor driver hardware. The circular PCB can be mounted directly on the back of a PM/GB4310 motor. The MCU is an Artery **AT32M412KBT7** (Cortex-M4F, 180 MHz), the gate driver is TI **DRV8300**, and the power stage uses six **WSD70N06GDN33** 60 V N-channel MOSFETs with two 20 mΩ shunts for two-phase current sensing.
 
@@ -30,7 +30,7 @@ Input voltage range is **12–27 V**, with on-board 5 V / 3.3 V / 15 V rails, so
 | **主控 / MCU** | AT32M412KBT7 | C47090438 | Cortex-M4F @180 MHz, LQFP-32 |
 | **栅极驱动 / Gate driver** | DRV8300DPWR-JSM | C41421800 | 3-phase, TSSOP-20，内置自举二极管 |
 | **功率 MOSFET** | WSD70N06GDN33 × 6 | C52034112 | 60 V N-channel，上桥 Q1/Q2/Q4，下桥 Q6/Q7/Q12 |
-| **输入电压 / Input** | — | — | **12–27 V DC**（XT30PW 2+2 连接器，同时走 CAN） |
+| **输入电压 / Input** | — | — | **12–24 V DC**（XT30PW 2+2 连接器，同时走 CAN） |
 | **降压 / Buck** | TPS54360BDDAR | C524806 | 12–27 V → 5 V，60 V 耐压同步降压 |
 | **3.3 V LDO** | TLV70233DBVR | C26833 | 5 V → 3.3 V，300 mA 低静态电流 |
 | **栅极供电 / Gate supply** | MD7680AF0PA1 | C42377930 | 15 V LDO → GVDD |
@@ -143,10 +143,6 @@ The input protection stage (PTC fuse + TVS + reverse-polarity MOSFET + over-volt
 > 仿真基于 EDA 导出的网表，器件模型为通用功率模型；结果用于趋势判断，**不等同于实物测试**。
 > Simulations use generic power-device models derived from the exported netlist; they indicate trends, not measured hardware results.
 
-**仿真发现的两个待确认点 / Two points to verify:**
-
-1. **D5（TVS）引脚方向**：EDA 网表中 D5 的 K 接 BAT_NEG、A 接输入母线，若按此装配 TVS 在正常极性下为正偏。建议对照实物丝印确认。
-2. **过压阈值 28 V 偏低**：24 V 电池满电约 29.4 V，可能在上电瞬间误触发关断，建议 D3 改为 30~33 V 或调整 R15/R16 分压。
 
 ---
 
@@ -161,8 +157,8 @@ This project is released under the **MIT License**, see [LICENSE](LICENSE).
 
 ---
 
-## 更新记录 / Changelog
+## 作者说 / The author said
+去年做电赛云台的时候买了两块无刷电机驱动，很贵，而且买回来用了不到一个星期就出了点问题（其实是自己操作不当弄坏的），但那个时候只是觉得这东西卖这么贵还容易坏，不如自己做一块，于是有了现在的工程，标题已经写了这是第三代硬件版本，也是我个人认为比较完美第一代，但要是让专业人士来评判的话肯定还差的远，不过至少凑合能用吧。这块板子设计的时候就考虑了手工焊接的场景，如果有电烙铁和热风枪焊接就没问题，RSA240AXQ可直接在pcb上替换成INA240A1PWR，毕竟外围器件和封装都一样，mcu用国产是图便宜，如果想使用CAN FD功能的话把芯片换成AT32M416KBT7就好了，还想更省钱直接把那个输入保护电路去掉也能用，反正用起来很灵活嘛，至于代码部分，我其实给第一代硬件写过，但那颗mcu是stm32的，而且还是用AI写的，这一版的固件我想自己慢慢写，平时拿Git来推，写代码是我的弱项应该会写的很慢，但至少能学到东西，AI虽然好用，但自己不会心里也不踏实······最后想说我只是个二本的学生，学艺不精，仅供参考吧
 
-- **2026-12-05** 新增「保护电路仿真」章节与 5 张仿真图表（`docs/simulation/`）；新增「开源作者说」目录；移除「已验证」章节
-- **2026-11-21** 修正器件型号（WSD70N06GDN33 / TPS54360 / TLV70233）与输入电压范围（12–27 V），补充立创编号；移除「已知事项」章节
-- **2026-11-21** 初始开源：原理图 + PCB 工程、3D 渲染图、网表
+---
+
