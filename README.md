@@ -9,6 +9,15 @@
 
 ---
 
+## 相关仓库 / Related Repositories
+
+| 仓库 / Repository | 内容 / Content |
+|---|---|
+| **本仓库 / This repo** | 硬件：原理图、PCB、3D 模型 / Hardware: schematic, PCB, 3D model |
+| [**bldc-driver-gen3-fw**](https://github.com/licnsug/bldc-driver-gen3-fw) | **固件**：AT32M412KBT7 驱动程序（开发中）/ **Firmware**: AT32M412 driver code (WIP) |
+
+---
+
 ## 简介 / Overview
 
 本工程是第三代无刷电机驱动硬件，采用圆形小板设计，适合直接安装在 **PM/GB4310 电机**尾部。主控为雅特力 **AT32M412KBT7**（Cortex-M4F，180 MHz），栅极驱动使用 TI **DRV8300**，功率级为 6 颗 **WSD70N06GDN33**（60 V N 沟道 MOSFET），配合双 20 mΩ 采样电阻实现两相电流检测。
