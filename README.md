@@ -28,7 +28,7 @@ This is the third-generation BLDC motor driver hardware. The circular PCB can be
 
 Input voltage range is **12–27 V**, with on-board 5 V / 3.3 V / 15 V rails, so it can run directly from a battery pack.
 
-**网表规模 / Netlist:** 97 components, 83 nets.
+**网表规模 / Netlist:** 99 components, 81 nets.
 
 ---
 
@@ -45,7 +45,7 @@ Input voltage range is **12–27 V**, with on-board 5 V / 3.3 V / 15 V rails, so
 | **栅极供电 / Gate supply** | MD7680AF0PA1 | C42377930 | 15 V LDO → GVDD |
 | **电流采样 / Current sense** | RSA240AXQ × 2 | C54300727 | 配 20 mΩ 分流电阻（R2/R3 = JER1206F1R020） |
 | **PWM** | — | — | TMR1 CH1~CH3 + CH1C~CH3C 硬件互补，带死区 |
-| **编码器 / Encoder** | KTH7823-X-N-QN16 | C20623409 | SPI 磁编码器接口（CS/SCLK/MISO/MOSI + MGH/MGL） |
+| **编码器 / Encoder** | MT6826SGT-STD-R | C27636731 | AMR 磁编码器，TSSOP-16，SPI 接口（CS/SCLK/MISO/MOSI） |
 | **CAN 收发器** | SIT1051ATK/3 | C5382552 | CAN 2.0B，带 120 Ω 终端电阻 |
 | **USB 转串口** | CH340E | C99652 | USB-C（161N-4BVS11, C5440752）→ UART |
 | **调试 / Debug** | CN2（4 pin） | — | 3.3 V / GND / SWDCLK / SWDIO |
@@ -76,7 +76,7 @@ XT30PW(2+2) ──┬── 反接保护(Q8) ── VBAT0 ──┬── 三相
 | 电源 + CAN | XT30PW(2+2)-M.G.B (U12) | VBAT, BAT_NEG, CAN_L, CAN_H | 12–27 V 输入 + CAN 总线 |
 | USB | 161N-4BVS11 (U10) | VBUS, GND, D+, D-, CC1/CC2 | 5 V 供电 + 串口（CH340E） |
 | 烧录 | CN2（4 pin） | 3.3V, GND, SWDCLK, SWDIO | SWD 下载调试 |
-| 编码器 | KTH7823-X-N-QN16 (U16) | 3.3V, GND, CS, SCLK, MISO, MOSI, MGH, MGL | SPI 磁编码器 |
+| 编码器 | MT6826SGT-STD-R (U6) | 3.3V, GND, CS, SCLK, MISO, MOSI | SPI 磁编码器（AMR） |
 | 三相输出 | 焊盘 / Pads | U, V, W | 接电机三相 |
 
 ---
@@ -89,11 +89,12 @@ XT30PW(2+2) ──┬── 反接保护(Q8) ── VBAT0 ──┬── 三相
 │   └── 无刷电机驱动.epro2      # 嘉立创EDA专业版工程（原理图 + PCB）
 ├── images/
 │   ├── 3d-view-1.png
-│   └── 3d-view-2.png
+│   ├── 3d-view-2.png
+│   ├── pcb-top-routing.png
+│   └── stackup.png
 ├── docs/
-│   ├── netlist.md              # 网表（97 器件 / 83 网络）
+│   ├── netlist.md              # 网表（99 器件 / 81 网络）
 │   └── simulation/             # 保护电路 Multisim 仿真图表（5 张）
-├── 开源作者说/                  # 作者的话（待补充）
 ├── README.md
 └── LICENSE
 ```
@@ -129,8 +130,26 @@ XT30PW(2+2) ──┬── 反接保护(Q8) ── VBAT0 ──┬── 三相
 
 ---
 
-## 保护电路仿真 / Protection Circuit Simulation
+## 硬件更新记录 / Hardware Revision Notes
 
+### 2026-12-27：磁编码器更换为 MT6826SGT-STD-R
+
+- **更换内容**：磁编码器由 **KTH7823-X-N-QN16**（U16，霍尔效应，QFN-16，LCSC C20623409）更换为 **MT6826SGT-STD-R**（U6，AMR 各向异性磁阻，TSSOP-16，LCSC C27636731）。原理图与 PCB 已同步修改：U6 使用 SPI 接口（CS/SCLK/MISO/MOSI），原 MGH/MGL 两路不再使用；编码器电源补充了去耦电容 C19（2.2 µF）与保护器件 U8（PTVS6V0S1UR）。更新后的工程文件、网表与 3D/PCB 渲染图均已同步到本仓库。
+- **为什么要换**：KTH7823-X-N-QN16 焊接完成后，硬件实测一直报“磁场过弱”。检查后确认是两款磁编码器的工作原理与磁路要求不同：
+  - **KTH7823-X-N-QN16（霍尔效应型）**：感应**垂直于芯片表面**的磁场分量，输出信号与磁场强度成正比，必须工作在 **30–150 mT 的线性区间**；当芯片表面垂直磁场低于约 30 mT 时，内部采样电路无法正常工作，会直接触发“磁场过弱”报警。
+  - **MT6826SGT-STD-R（AMR 各向异性磁阻型）**：感应**平行于芯片表面**的磁场方向，器件工作在**磁饱和区**（饱和阈值约 30 mT / 300 高斯）；只要磁场达到饱和阈值，芯片只对磁场角度变化响应，输出与磁场强度大小无关，也没有“磁场强度过低”的检测和报警机制，因此不会出现该报错，对磁铁加工误差和安装气隙也更宽容。
+  - 本工程原 PCB 的磁铁选型、充磁方向与安装气隙是按 AMR 编码器（MT6826S）的工作条件设计的，不满足 KTH7823 对垂直磁场强度的要求，所以换用 MT6826S 后工作正常。
+- **选型提醒**：不同磁编码器的传感原理（霍尔 / AMR / GMR / TMR）、磁场敏感方向、工作区间（线性区 / 饱和区）和输出接口都不同；更换型号前务必核对数据手册，并确认磁铁的充磁方向、安装距离和气隙匹配，不要只看封装或价格，避免踩坑。
+- **致谢 / 参考**：本次 PCB 外形设计与器件选型参考了 [**Liu-Curiousity/QDrive-Hardware**](https://github.com/Liu-Curiousity/QDrive-Hardware)。
+
+更新后的 PCB 顶层布线与四层板叠层（顶层 / GND / PWR / 底层）：
+
+![PCB 顶层布线](images/pcb-top-routing.png)
+![叠层结构](images/stackup.png)
+
+---
+
+## 保护电路仿真 / Protection Circuit Simulation
 使用 **Multisim** 对本工程输入保护级（PTC 保险丝 + TVS + 反接 MOSFET + 过压关断）进行仿真，结果如下。
 
 The input protection stage (PTC fuse + TVS + reverse-polarity MOSFET + over-voltage cutoff) was simulated in **Multisim**.
@@ -170,4 +189,3 @@ This project is released under the **MIT License**, see [LICENSE](LICENSE).
    去年做电赛云台的时候买了两块无刷电机驱动，很贵，而且买回来用了不到一个星期就出了点问题（其实是自己操作不当弄坏的），那个时候只是觉得这东西卖这么贵还容易坏，不如自己做一块，于是有了现在的工程，标题已经写了这是第三代硬件版本，也是我个人认为比较完美第一代，但要是让专业人士来评判的话肯定还差的远，至少凑合能用。这块板子设计的时候就考虑了手工焊接的场景，如果有电烙铁和热风枪焊接就没问题，RSA240AXQ可直接在pcb上替换成INA240A1PWR，毕竟外围器件和封装都一样，mcu用国产是图便宜，如果想使用CAN FD功能的话把芯片换成AT32M416KBT7就好了，还想更省钱直接把那个输入保护电路去掉也能用，反正用起来很灵活嘛，至于代码部分，我其实给第一代硬件写过，但那颗mcu是stm32的，而且还是用AI写的，这一版的固件我想自己慢慢写，平时拿Git来推，写代码是我的弱项，应该会写的很慢，至少我能学到东西，AI虽然好用，但自己不会心里也不踏实······最后想说我只是个普通学生，学艺不精，仅供参考吧。
 
 ---
-
